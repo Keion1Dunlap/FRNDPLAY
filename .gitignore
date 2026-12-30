@@ -1,6 +1,21 @@
-.vercel
-.env*.local
+# Node
 node_modules/
-.vscode/
+
+# Environment files (secrets)
 .env
-.env.local
+server/.env
+
+# iOS secrets / local config
+ios/**/Config.swift (PRIVATE)
+ios/**/Config.swift.local
+
+# macOS / Xcode
+.DS_Store
+*.xcuserstate
+DerivedData/
+
+# Supabase CLI local state
+supabase/.temp/
+
+# Vercel
+.vercel/

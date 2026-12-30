@@ -1,151 +1,103 @@
-# FRNDPLAY
+# FRNDPLAY – Party Queue Prototype (Supabase + Socket.IO + iOS)
 
-FRNDPLAY is a real-time collaborative music platform that allows groups to search, queue, vote on, and control music together live across devices.
-Instead of one person controlling the music, FRNDPLAY allows everyone in the room to contribute to the queue, vote on songs, and interact live across devices in real time.
+This repo is a working prototype of a **shared music queue**:
+- iOS app authenticates with Supabase
+- iOS opens a Socket.IO connection to the Node server
+- Server verifies the user via Supabase JWT
+- Server stores rooms/queue/playback in Supabase Postgres
 
-Built with React, Supabase, JavaScript, Vite, and the YouTube Data API.
+## 1) Supabase setup (one-time)
 
----
+1. Create a Supabase project.
+2. Open **SQL Editor** and run the schema:
+   - `supabase/schema.sql`
+3. Authentication:
+   - Enable **Email** sign-in
+   - For testing, you can turn off email confirmation or confirm the user you create
+4. Grab API values:
+   - Supabase Dashboard → Project Settings → API
+   - Copy:
+     - **Project URL** → `SUPABASE_URL`
+     - **anon/publishable key** → `SUPABASE_PUBLISHABLE_KEY` (server) and `supabaseAnonKey` (iOS)
+     - **service_role key** → `SUPABASE_SERVICE_ROLE_KEY` (server only)
 
-## Live Demo
+## 2) Run the backend on Windows (VS Code)
 
-🌐 https://frndplay.com
+Open VS Code terminal:
 
----
-
-## Features
-
-- Real-time shared music queue
-- Create and join rooms instantly
-- Live song voting system
-- Queue reordering and host controls
-- YouTube search integration
-- Cross-device synchronization
-- Mobile-responsive UI
-- Seamless live updates without page refreshes
-- Safe mode filtering toggle
-- Broadcast playback sync controls
-
----
-
-## Screenshots
-
-### Landing Page
-<img width="959" height="510" alt="image" src="https://github.com/user-attachments/assets/6cd66ddb-d435-4e88-8f12-67d3d8a60e81" />
-
-
-### Live Room / Now Playing
-<img width="960" height="540" alt="image" src="https://github.com/user-attachments/assets/b1726667-92c5-4605-97da-3f683007b248" />
-
-
-### Queue Interaction
-<img width="959" height="511" alt="image" src="https://github.com/user-attachments/assets/61f49740-5bbc-4756-bfb5-df8e6ae0cbf2" />
-
-
-### Mobile Experience
-<img width="250" height="512" alt="image" src="https://github.com/user-attachments/assets/a91966dc-9e41-44c6-ae9c-e967dc41f94c" />
-
-
-### Mobile Queue & Controls
-<img width="250" height="541" alt="image" src="https://github.com/user-attachments/assets/7b9d0e28-b6d2-4a3d-8baa-2b4a52186520" />
-
----
-
-## Tech Stack
-
-### Frontend
-- React
-- JavaScript
-- Vite
-
-### Backend / Services
-- Supabase
-- YouTube Data API
-- PostHog Analytics
-
-### Deployment
-- Vercel
-
----
-
-## Project Overview
-
-FRNDPLAY was built to solve a simple but common problem:
-music control in social environments usually depends on one device and one person.
-
-The goal of the project was to create a lightweight platform where music becomes a shared, interactive experience instead of a one-person-controlled queue.
-
-While building FRNDPLAY, I worked through:
-- real-time state synchronization
-- responsive mobile design
-- API integrations
-- deployment workflows
-- production debugging
-- live queue updates
-- user experience optimization
-- authentication and room management
-- cross-device interaction handling
-
-This project has been developed as a live production application with ongoing iteration and feature expansion.
-
----
-
-## Current Status
-
-The MVP is currently live and functional.
-
-Current development focus includes:
-- smarter recommendation systems
-- improved moderation controls
-- playlist persistence
-- enhanced social features
-- expanded queue intelligence
-
----
-
-## Technical Challenges Solved
-
-### Real-Time Synchronization
-Implemented live queue updates across multiple users and devices without requiring page refreshes.
-
-### Mobile Responsiveness
-Optimized layouts and interactions across desktop and mobile devices to ensure a smooth user experience.
-
-### Authentication & Room Flow
-Built room creation/join functionality with persistent synchronization between users.
-
-### API Integration
-Integrated the YouTube Data API to allow dynamic song search and queue management directly inside the application.
-
-### Deployment & Production Debugging
-Managed deployment workflows and continuously debugged production issues related to authentication, playback syncing, and responsive layouts.
-
----
-
-## Installation
-
-Clone the repository:
-
-```bash
-git clone https://github.com/Keion1Dunlap/FRNDPLAY.git
-cd FRNDPLAY
+```bat
+cd server
 npm install
-npm run dev
-```
-## Environment Variables
-
-```env
-VITE_YOUTUBE_API_KEY=your_key_here
-VITE_SUPABASE_URL=your_supabase_project_url
-VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+copy .env.example .env
 ```
 
-## Author
+Edit `server/.env` and fill in:
+- `SUPABASE_URL`
+- `SUPABASE_PUBLISHABLE_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY`
 
-### Keion Dunlap
+Start the server:
 
-Frontend / Web Application Developer
+```bat
+npm start
+```
 
-LinkedIn: https://www.linkedin.com/in/keion-dunlap-a01199283/
-GitHub: https://github.com/Keion1Dunlap
+Verify:
+- Open `http://localhost:4000/health` → should return `{ "ok": true }`
+
+### If you see “EADDRINUSE”
+Port 4000 is already in use.
+- Stop the other server with **Ctrl+C** in the other terminal, OR
+- Change `PORT=4001` in `.env` and restart.
+
+## 3) Smoke test the socket (optional)
+
+1) Create a user in Supabase Auth (or sign up in the iOS app).
+
+2) Get a fresh JWT:
+
+```bat
+cd server
+node get-token.js you@example.com yourPassword
+```
+
+3) Set env var and run test:
+
+**PowerShell**
+```powershell
+$env:ACCESS_TOKEN="<paste token>"; node test-socket.js
+```
+
+**CMD**
+```bat
+set ACCESS_TOKEN=<paste token> && node test-socket.js
+```
+
+Expected output:
+- ✅ Connected
+- ROOM_CREATE response ok: true
+
+## 4) iOS app setup
+
+1) Open `ios/partyQueueSpotify/Config.swift`
+2) Fill in:
+- `supabaseURL`
+- `supabaseAnonKey`
+- `serverURL`
+
+> **Server URL notes**
+> - iOS Simulator can use `http://localhost:4000`
+> - A real iPhone cannot. Use your computer’s LAN IP, e.g. `http://192.168.1.23:4000`
+
+3) Build/run in Xcode.
+
+## How socket auth works (important)
+- The iOS client sends the JWT as a connect param (`accessToken=...`)
+- The server accepts the token from:
+  - `handshake.auth.accessToken` (JS clients)
+  - `handshake.query.accessToken` (Swift Socket.IO client)
+
+## Repo safety
+- **Do not commit `server/.env`** (it contains secrets)
+- `server/.env.example` is safe to share
 
